@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La Ruota del Viaggio</title>
+<style>
+body{margin:0;font-family:system-ui;background:linear-gradient(180deg,#5ec8ff,#dff7ff);overflow:hidden}
+.bg{position:fixed;inset:0;background:
+radial-gradient(circle at 20% 20%,rgba(255,255,255,.5),transparent 25%),
+url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=60') center/cover;}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.25)}
+.wrap{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;padding:16px}
+.arrow{font-size:60px;color:#e53935;margin-bottom:-15px;z-index:5}
+#wheel{width:min(88vw,480px);height:min(88vw,480px);border-radius:50%;border:8px solid #fff;
+box-shadow:0 10px 30px rgba(0,0,0,.4);transition:transform 6s cubic-bezier(.12,.8,.08,1)}
+button{margin-top:24px;font-size:24px;padding:14px 36px;border:none;border-radius:999px;background:#ff9800;color:#fff;font-weight:700}
+#result{margin-top:24px;color:#fff;font-size:34px;font-weight:800;text-shadow:0 2px 8px #000;text-align:center}
+canvas#fx{position:fixed;inset:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="overlay"></div>
+<canvas id="fx"></canvas>
+<div class="wrap">
+<div class="arrow">▼</div>
+<canvas id="wheel" width="600" height="600"></canvas>
+<button onclick="spin()">START ✈️</button>
+<div id="result"></div>
+</div>
+<script>
+const items=["Ibiza","Palma","Minorca","Edinburgo","Vienna","Madrid","Porto","Siviglia","Praga","Londra","Amsterdam","???"];
+const colors=["#ff5252","#ff9800","#ffeb3b","#8bc34a","#26c6da","#42a5f5","#5c6bc0","#ab47bc","#ec407a","#8d6e63","#26a69a","#78909c"];
+const c=document.getElementById("wheel"),ctx=c.getContext("2d");
+const cx=300,cy=300,r=290;
+const slice=Math.PI*2/items.length;
+function draw(){
+for(let i=0;i<items.length;i++){
+ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,i*slice,(i+1)*slice);ctx.fillStyle=colors[i];ctx.fill();
+ctx.save();ctx.translate(cx,cy);ctx.rotate(i*slice+slice/2);ctx.fillStyle="#fff";ctx.font="bold 22px sans-serif";ctx.textAlign="right";
+ctx.fillText(items[i],250,8);ctx.restore();
+}
+ctx.beginPath();ctx.arc(cx,cy,40,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
+}
+draw();
+let current=0,busy=false;
+function beep(){
+const ac=new(window.AudioContext||window.webkitAudioContext)();
+const o=ac.createOscillator(),g=ac.createGain();
+o.connect(g);g.connect(ac.destination);o.frequency.value=880;o.start();
+g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+0.25);o.stop(ac.currentTime+0.25);
+}
+function confetti(){
+const cv=document.getElementById("fx"),x=cv.getContext("2d");cv.width=innerWidth;cv.height=innerHeight;
+let p=[...Array(180)].map(()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height,v:2+Math.random()*5,s:4+Math.random()*5,c:`hsl(${Math.random()*360},90%,60%)`}));
+let t=0;(function f(){x.clearRect(0,0,cv.width,cv.height);
+p.forEach(a=>{a.y+=a.v;a.x+=Math.sin(a.y/25);x.fillStyle=a.c;x.fillRect(a.x,a.y,a.s,a.s)});
+if(t++<220)requestAnimationFrame(f);})();
+}
+function spin(){
+if(busy)return;busy=true;
+const idx=Math.floor(Math.random()*items.length);
+const extra=360*6;
+const target=360-(idx*30+15);
+current+=extra+target-(current%360);
+c.style.transform=`rotate(${current}deg)`;
+setTimeout(()=>{
+let win=items[idx];
+if(win==="???"){
+const hidden=["Tokyo 🇯🇵","New York 🇺🇸","Santorini 🇬🇷","Bali 🇮🇩","Reykjavík 🇮🇸"];
+win=hidden[Math.floor(Math.random()*hidden.length)];
+document.getElementById("result").innerHTML="🎁 Destinazione Segreta!<br><span style='font-size:44px'>"+win+"</span>";
+}else{
+document.getElementById("result").innerHTML="✈️ "+win;
+}
+beep();confetti();busy=false;
+},6000);
+}
+</script>
+</body></html>
